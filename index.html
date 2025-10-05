@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BirdClassifier - Bird Species Classifier</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Custom CSS for animations and advanced styling -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F9FA; /* Fallback color */
+            color: #343a40;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Dark Mode Styles */
+        html.dark body {
+            background-color: #1a202c;
+            color: #000000;
+        }
+        /* Specific overrides for transparent boxes in dark mode */
+        html.dark .text-gray-800 { color: #e2e8f0 !important; }
+        html.dark .text-gray-600 { color: #a0aec0 !important; }
+        html.dark .border-gray-200 { border-color: #4a5568 !important; }
+        html.dark .gallery-filter-btn { background-color: #4a5568; color: #e2e8f0; }
+        html.dark .gallery-filter-btn:hover { background-color: #718096; }
+        html.dark .gallery-filter-btn.active { background-color: #0891b2; }
+        
+        /* Video Background Styling */
+        .background-video-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            overflow: hidden;
+        }
+        .background-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .video-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(241, 241, 255, 0.1); /* Slightly blueish overlay */
+            z-index: -1;
+        }
+        html.dark .video-overlay {
+            background-color: rgba(0, 0, 0, 0.75);
+        }
+
+        /* Make all sections transparent to see video */
+        main section {
+            background: transparent !important;
+        }
+
+        /* Fade-in on scroll animation */
+        .fade-in-section {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+        .fade-in-section.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        html.dark ::-webkit-scrollbar-track { background: #2d3748; }
+        ::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+        html.dark ::-webkit-scrollbar-thumb { background: #555; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+        html.dark ::-webkit-scrollbar-thumb:hover { background: #777; }
+    </style>
+</head>
+<body class="overflow-x-hidden">
+    <!-- Background Video and Overlay -->
+    <div class="background-video-container">
+        <video autoplay loop muted playsinline class="background-video">
+            <source src="D:\BirdClassifierFinalGitHub\WebApp\skyvideo.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+    </div>
+    <div class="video-overlay"></div>
+
+    <!-- Header & Navigation -->
+    <header class="bg-white/10 dark:bg-gray-900/50 backdrop-blur-lg fixed top-0 left-0 right-0 z-50 transition-all duration-300 shadow-md border-b border-white/20">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="#home" class="text-2xl font-bold text-white">
+                <span class="inline-block transform hover:scale-110 transition-transform">🐦 BirdClassifier</span>
+            </a>
+            <div class="hidden md:flex items-center space-x-6">
+                <a href="#about" class="text-gray-200 hover:text-white transition-colors">About</a>
+                <a href="#classify" class="text-gray-200 hover:text-white transition-colors">Classify</a>
+                <a href="#gallery" class="text-gray-200 hover:text-white transition-colors">MyDataset</a>
+                <a href="#stats" class="text-gray-200 hover:text-white transition-colors">Insights</a>
+                <a href="#contact" class="text-gray-200 hover:text-white transition-colors">Contact</a>
+            </div>
+            <div class="flex items-center">
+                 <button id="theme-toggle" class="p-2 rounded-full text-white hover:bg-white/20 transition-colors">
+                    <svg id="theme-toggle-dark-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+                    <svg id="theme-toggle-light-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path></svg>
+                </button>
+                 <button id="mobile-menu-button" class="md:hidden ml-4 p-2 text-white rounded-md hover:bg-white/20">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                </button>
+            </div>
+        </nav>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white/10 dark:bg-gray-900/50 backdrop-blur-lg py-4">
+            <a href="#about" class="block text-center py-2 text-gray-200 hover:text-white">About</a>
+            <a href="#classify" class="block text-center py-2 text-gray-200 hover:text-white">Classify</a>
+            <a href="#gallery" class="block text-center py-2 text-gray-200 hover:text-white">MyDataset</a>
+            <a href="#stats" class="block text-center py-2 text-gray-200 hover:text-white">Insights</a>
+            <a href="#contact" class="block text-center py-2 text-gray-200 hover:text-white">Contact</a>
+        </div>
+    </header>
+
+    <main class="text-white">
+        <!-- Home Section -->
+        <section id="home" class="h-screen flex items-center justify-center">
+            <div class="text-center z-10 p-8 md:p-12 bg-black/20 backdrop-blur-lg rounded-xl border border-white/20 shadow-xl max-w-4xl mx-4">
+                <h4 class="text-5xl md:text-7xl font-extrabold mb-4 leading-tight drop-shadow-lg">Identify Birds Anytime, Anywhere</h4>
+                <p class="text-lg md:text-xl max-w-3xl mx-auto mb-8 text-gray-200 drop-shadow-md">Instantly identify bird species from a photo or your camera. Our advanced neural network brings the world of ornithology directly to you.</p>
+                <a href="#classify" class="bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 px-8 rounded-full text-lg transition-transform transform hover:scale-105 shadow-lg">
+                    Start Classifying
+                </a>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section id="about" class="py-10">
+            <div class="container mx-auto px-20 fade-in-section bg-gray-900/20 dark:bg-black/40 backdrop-blur-xl rounded-2xl py-12 shadow-2xl border border-white/10">
+                <div class="text-center mb-12">
+                    <h2 class="text-4xl font-bold">About BirdClassifier</h2>
+                    <p class="text-gray-300 mt-2">Connecting technology and nature, one bird at a time.</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-12 items-center">
+                    <div class="flex items-center justify-center">
+                        <img src="D:\Bird_Classification\owl.jpg" alt="Colorful Toucan Bird" class="rounded-lg shadow-2xl w-5/12">
+                    </div>
+                    <div class="space-y-6">
+                        <div class="flex items-start space-x-4">
+                            <div class="bg-cyan-500/20 p-3 rounded-full text-cyan-300">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-semibold">My Mission</h3>
+                                <p class="text-gray-300">To foster a deeper appreciation for avian biodiversity by making bird identification accessible to everyone, from curious beginners to seasoned ornithologists, using the power of artificial intelligence.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-4">
+                            <div class="bg-cyan-500/20 p-3 rounded-full text-cyan-300">
+                               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-semibold">Advanced Technology</h3>
+                                <p class="text-gray-300">My project is built on a state-of-the-art DenseNet Convolutional Neural Network. By leveraging fine-tuning and Test-Time Augmentation, we achieve high accuracy and can even identify when a bird is not part of our trained dataset.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Classify a Bird Section -->
+        <section id="classify" class="py-10">
+            <div class="container mx-auto px-6 fade-in-section bg-gray-900/30 dark:bg-black/40 backdrop-blur-xl rounded-2xl py-12 shadow-2xl border border-white/10">
+                <div class="text-center mb-12">
+                    <h2 class="text-4xl font-bold">Classify a Bird</h2>
+                    <p class="text-gray-300 mt-2">Upload an image or use your camera to get an instant prediction.</p>
+                </div>
+
+                <div class="max-w-3xl mx-auto bg-white/10 dark:bg-gray-800/40 p-8 rounded-2xl shadow-lg border border-white/20">
+                    <div id="upload-area" class="text-center">
+                        <div id="image-drop-zone" class="border-2 border-dashed border-gray-400 dark:border-gray-500 rounded-lg p-10 cursor-pointer hover:border-cyan-400 transition-colors">
+                            <input type="file" id="image-upload" class="hidden" accept="image/*">
+                            <div class="flex flex-col items-center">
+                                <svg class="w-16 h-16 text-gray-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><line x1="16" x2="22" y1="5" y2="5"/><line x1="19" x2="19" y1="2" y2="8"/><path d="M12 12v6"/><path d="M9 15H7.5a2.5 2.5 0 0 1 0-5C11 10 12.5 10 15 10a2.5 2.5 0 0 1 0 5H13"/></svg>
+                                <p class="mt-4 text-gray-300">Drag & drop an image here, or <span class="text-cyan-400 font-semibold">browse files</span></p>
+                            </div>
+                        </div>
+                        <div class="my-4 text-gray-400">OR</div>
+                        <button id="camera-button" class="w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-lg flex items-center justify-center transition-all transform hover:scale-105">
+                            <svg class="w-6 h-6 mr-2" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                            Use Live Camera
+                        </button>
+                    </div>
+
+                    <div id="preview-area" class="hidden text-center">
+                        <div id="image-preview-container" class="mb-4"></div>
+                        <div id="video-container" class="hidden mb-4 relative">
+                            <video id="video-feed" class="w-full rounded-lg" autoplay playsinline></video>
+                            <button id="capture-button" class="absolute bottom-4 left-1/2 -translate-x-1/2 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-full">Capture</button>
+                        </div>
+                        <button id="classify-button" class="w-full bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 px-6 rounded-lg transition-transform transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed">Classify Bird</button>
+                        <button id="reset-button" class="mt-2 w-full text-sm text-gray-400 hover:text-white">Clear Image</button>
+                    </div>
+                    
+                    <div id="result-area" class="hidden mt-8"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Gallery Section -->
+        <section id="gallery" class="py-10">
+             <div class="container mx-auto px-6 fade-in-section bg-gray-900/30 dark:bg-black/40 backdrop-blur-xl rounded-2xl py-12 shadow-2xl border border-white/10">
+                <div class="text-center mb-12">
+                    <h2 class="text-4xl font-bold">MY DATASET</h2>
+                    <p class="text-gray-300 mt-2">Explore the species my model can identify.</p>
+                </div>
+                 <div id="gallery-filters" class="flex justify-center flex-wrap gap-2 mb-8">
+                    <button class="gallery-filter-btn active" data-filter="all">All</button>
+                    <button class="gallery-filter-btn" data-filter="CROW">Crow</button>
+                    <button class="gallery-filter-btn" data-filter="FLAMINGO">Flamingo</button>
+                    <button class="gallery-filter-btn" data-filter="HEN">Hen</button>
+                    <button class="gallery-filter-btn" data-filter="KINGFISHER">Kingfisher</button>
+                    <button class="gallery-filter-btn" data-filter="OSTRICH">Ostrich</button>
+                    <button class="gallery-filter-btn" data-filter="PARROT">Parrot</button>
+                    <button class="gallery-filter-btn" data-filter="PEACOCK">Peacock</button>
+                    <button class="gallery-filter-btn" data-filter="PENGUIN">Penguin</button>
+                    <button class="gallery-filter-btn" data-filter="PIGEON">Pigeon</button>
+                 </div>
+                 <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                 </div>
+             </div>
+        </section>
+        
+        <!-- Statistics Section -->
+        <section id="stats" class="py-10">
+            <div class="container mx-auto px-6 fade-in-section bg-gray-900/30 dark:bg-black/40 backdrop-blur-xl rounded-2xl py-12 shadow-2xl border border-white/10">
+                <div class="text-center mb-12">
+                    <h2 class="text-4xl font-bold">Project Insights</h2>
+                    <p class="text-gray-300 mt-2">A quick look at our model's performance and data.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                    <div class="bg-white/10 dark:bg-gray-800/40 p-6 rounded-lg shadow-md border border-white/10">
+                        <h3 class="text-5xl font-extrabold text-cyan-400 stat-counter" data-target="96.8">0</h3>
+                        <p class="text-gray-300 mt-2 text-lg">Validation Accuracy (%)</p>
+                    </div>
+                    <div class="bg-white/10 dark:bg-gray-800/40 p-6 rounded-lg shadow-md border border-white/10">
+                        <h3 class="text-5xl font-extrabold text-cyan-400 stat-counter" data-target="15000">0</h3>
+                        <p class="text-gray-300 mt-2 text-lg">Images in Dataset</p>
+                    </div>
+                    <div class="bg-white/10 dark:bg-gray-800/40 p-6 rounded-lg shadow-md border border-white/10">
+                        <h3 class="text-5xl font-extrabold text-cyan-400 stat-counter" data-target="85">0</h3>
+                        <p class="text-gray-300 mt-2 text-lg">Confidence Threshold (%)</p>
+                    </div>
+                </div>
+                 <div class="mt-12 bg-white/10 dark:bg-gray-800/40 p-8 rounded-lg shadow-lg border border-white/10">
+                    <h3 class="text-2xl font-bold text-center mb-6">Most Classified Species (Mock Data)</h3>
+                    <div class="space-y-4">
+                        <div class="bar-chart" style="width: 95%;"><span class="bar-label">Peacock</span></div>
+                        <div class="bar-chart" style="width: 80%;"><span class="bar-label">Parrot</span></div>
+                        <div class="bar-chart" style="width: 65%;"><span class="bar-label">Crow</span></div>
+                        <div class="bar-chart" style="width: 50%;"><span class="bar-label">Pigeon</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Contact Section -->
+        <footer id="contact" class="bg-gray-800 text-white py-12">
+            <div class="container mx-auto px-6 text-center">
+                <h2 class="text-3xl font-bold">Get in Touch</h2>
+                <p class="mt-2 mb-6 text-gray-400">Have questions or want to contribute? We'd love to hear from you.</p>
+                <a href="mailto:contact@avianai.com" class="bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 px-8 rounded-full transition-transform transform hover:scale-105">contact@birdclassifier.com</a>
+                <p class="mt-8 text-sm text-gray-500">&copy; 2025 BirdClassifier. All Rights Reserved.</p>
+            </div>
+        </footer>
+    </main>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // ==========================================================================
+    // THEME (DARK/LIGHT MODE) TOGGLER
+    // ==========================================================================
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const darkIcon = document.getElementById('theme-toggle-dark-icon');
+    const lightIcon = document.getElementById('theme-toggle-light-icon');
+
+    // Check for saved theme in localStorage
+    if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+        lightIcon.classList.remove('hidden');
+    } else {
+        document.documentElement.classList.remove('dark');
+        darkIcon.classList.remove('hidden');
+    }
+
+    themeToggleBtn.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        darkIcon.classList.toggle('hidden');
+        lightIcon.classList.toggle('hidden');
+        if (document.documentElement.classList.contains('dark')) {
+            localStorage.setItem('theme', 'dark');
+        } else {
+            localStorage.setItem('theme', 'light');
+        }
+    });
+
+    // ==========================================================================
+    // MOBILE MENU
+    // ==========================================================================
+    const mobileMenuButton = document.getElementById('mobile-menu-button');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileMenuButton.addEventListener('click', () => {
+        mobileMenu.classList.toggle('hidden');
+    });
+
+    // ==========================================================================
+    // CLASSIFICATION LOGIC
+    // ==========================================================================
+    const uploadArea = document.getElementById('upload-area');
+    const previewArea = document.getElementById('preview-area');
+    const resultArea = document.getElementById('result-area');
+    const imageUpload = document.getElementById('image-upload');
+    const imageDropZone = document.getElementById('image-drop-zone');
+    const imagePreviewContainer = document.getElementById('image-preview-container');
+    const classifyButton = document.getElementById('classify-button');
+    const resetButton = document.getElementById('reset-button');
+    const cameraButton = document.getElementById('camera-button');
+    const videoContainer = document.getElementById('video-container');
+    const videoFeed = document.getElementById('video-feed');
+    const captureButton = document.getElementById('capture-button');
+    
+    let currentFile = null;
+    let stream = null;
+    
+    // --- Event Listeners for Upload ---
+    imageDropZone.addEventListener('click', () => imageUpload.click());
+    imageUpload.addEventListener('change', (e) => handleFile(e.target.files[0]));
+    
+    // Drag and Drop functionality
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        imageDropZone.addEventListener(eventName, preventDefaults, false);
+    });
+    
+    function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+    
+    imageDropZone.addEventListener('drop', (e) => {
+        let dt = e.dataTransfer;
+        let files = dt.files;
+        handleFile(files[0]);
+    });
+
+    function handleFile(file) {
+        if (file && file.type.startsWith('image/')) {
+            currentFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                showPreview(`<img src="${e.target.result}" alt="Preview" class="max-h-64 mx-auto rounded-lg shadow-md">`);
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    // --- Camera Functionality ---
+    cameraButton.addEventListener('click', async () => {
+        if (stream) {
+            stopCamera();
+            return;
+        }
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            videoFeed.srcObject = stream;
+            showCameraPreview();
+        } catch (err) {
+            console.error("Error accessing camera: ", err);
+            alert("Could not access the camera. Please ensure you have given permission.");
+        }
+    });
+
+    captureButton.addEventListener('click', () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = videoFeed.videoWidth;
+        canvas.height = videoFeed.videoHeight;
+        canvas.getContext('2d').drawImage(videoFeed, 0, 0);
+        canvas.toBlob((blob) => {
+            currentFile = new File([blob], "capture.jpg", { type: "image/jpeg" });
+            showPreview(`<img src="${canvas.toDataURL('image/jpeg')}" alt="Captured" class="max-h-64 mx-auto rounded-lg shadow-md">`);
+            stopCamera();
+        }, 'image/jpeg');
+    });
+    
+    function showCameraPreview() {
+        uploadArea.classList.add('hidden');
+        previewArea.classList.remove('hidden');
+        imagePreviewContainer.classList.add('hidden');
+        videoContainer.classList.remove('hidden');
+        classifyButton.disabled = true;
+    }
+
+    function stopCamera() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+            videoContainer.classList.add('hidden');
+        }
+    }
+
+    // --- Core UI Functions ---
+    function showPreview(innerHTML) {
+        stopCamera();
+        uploadArea.classList.add('hidden');
+        previewArea.classList.remove('hidden');
+        videoContainer.classList.add('hidden');
+        imagePreviewContainer.innerHTML = innerHTML;
+        imagePreviewContainer.classList.remove('hidden');
+        classifyButton.disabled = false;
+        resultArea.classList.add('hidden');
+    }
+
+    function resetUI() {
+        stopCamera();
+        currentFile = null;
+        imageUpload.value = '';
+        uploadArea.classList.remove('hidden');
+        previewArea.classList.add('hidden');
+        resultArea.classList.add('hidden');
+        resultArea.innerHTML = '';
+        imagePreviewContainer.innerHTML = '';
+    }
+    
+    resetButton.addEventListener('click', resetUI);
+
+    // --- Prediction Logic ---
+    classifyButton.addEventListener('click', async () => {
+        if (!currentFile) return;
+
+        showLoading();
+
+        const formData = new FormData();
+        formData.append('image', currentFile);
+        
+        // ❗ IMPORTANT: Update this URL if your Flask backend is running elsewhere
+        const backendUrl = 'http://127.0.0.1:5000/predict'; 
+
+        try {
+            const response = await fetch(backendUrl, {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (!response.ok) {
+                throw new Error(`Server error: ${response.statusText}`);
+            }
+
+            const result = await response.json();
+            displayResult(result);
+
+        } catch (error) {
+            console.error('Prediction error:', error);
+            displayResult({
+                error: `Could not connect to the model. Please ensure the Flask backend is running. Details: ${error.message}`
+            });
+        }
+    });
+    
+    function showLoading() {
+        resultArea.classList.remove('hidden');
+        resultArea.innerHTML = `
+            <div class="text-center">
+                <div class="inline-block animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-cyan-500"></div>
+                <p class="mt-4 text-gray-300">BirdClassifier is thinking...</p>
+            </div>
+        `;
+    }
+
+    function displayResult(result) {
+        let resultHTML = '';
+        const funFacts = {
+            'CROW': 'Crows are known for their intelligence and problem-solving skills, and can even recognize human faces.',
+            'FLAMINGO': 'Flamingos get their pink color from the beta-carotene in the shrimp and algae they eat. The more they eat, the pinker they get!',
+            'HEN': 'Hens are social birds and have a complex pecking order within their flock.',
+            'KINGFISHER': 'Kingfishers have exceptional eyesight and can judge the depth of water precisely, diving head-first to catch fish with pinpoint accuracy.',
+            'OSTRICH': 'The ostrich lays the largest egg of any land animal. It can weigh up to 1.5 kg!',
+            'PARROT': 'Parrots are among the most intelligent birds, with some species able to mimic human speech.',
+            'PEACOCK': 'The peacock\'s elaborate tail is called a "train" and is used in mating rituals.',
+            'PENGUIN': 'Penguins are flightless birds that use their wings as flippers to swim. They can "fly" underwater at speeds up to 25 km/h!',
+            'PIGEON': 'Pigeons have exceptional navigational skills, using the Earth\'s magnetic field and the sun to find their way home.'
+        };
+        
+        if (result.error) {
+            resultHTML = `<div class="bg-red-500/20 border-l-4 border-red-500 text-red-200 p-4 rounded-lg" role="alert">
+                <p class="font-bold">Error</p>
+                <p>${result.error}</p>
+            </div>`;
+        } else if (result.status === 'Uncertain') {
+            resultHTML = `<div class="bg-yellow-500/20 border-l-4 border-yellow-500 text-yellow-200 p-4 rounded-lg">
+                <h3 class="font-bold text-xl mb-2">Analysis Complete</h3>
+                <p class="text-2xl font-semibold">${result.prediction}</p>
+                <p class="text-sm">Our model is only ${result.confidence} confident. This might be a bird we haven't been trained to identify yet.</p>
+            </div>`;
+        } else {
+             resultHTML = `<div class="bg-cyan-500/20 border-l-4 border-cyan-400 text-cyan-100 p-6 rounded-lg shadow-inner">
+                <h3 class="font-bold text-2xl mb-2">Prediction: <span class="text-cyan-300">${result.prediction}</span></h3>
+                <p class="text-lg font-semibold mb-4">Confidence: ${result.confidence}</p>
+                <div class="border-t border-cyan-400/50 pt-4">
+                    <h4 class="font-semibold">Fun Fact:</h4>
+                    <p class="mt-1 text-gray-300">${funFacts[result.prediction.toUpperCase()] || 'This is a fascinating bird!'}</p>
+                </div>
+            </div>`;
+        }
+        resultArea.innerHTML = resultHTML;
+    }
+    
+    // ==========================================================================
+    // GALLERY LOGIC
+    // ==========================================================================
+    const galleryGrid = document.getElementById('gallery-grid');
+    const filterButtons = document.querySelectorAll('.gallery-filter-btn');
+
+    const galleryItems = [
+        { species: 'PEACOCK', img: 'images/peacock1.jpg', name: 'Peacock'},
+        { species: 'PARROT', img: 'images/parrot1.jpg', name: 'Parrot'},
+        { species: 'HEN', img: 'images/hen1.jpeg', name: 'Hen (Chicken)'},
+        { species: 'CROW', img: 'images/crow1.jpg', name: 'Crow'},
+        { species: 'PIGEON', img: 'images/pigeon1.jpg', name: 'Rock Pigeon'},
+        { species: 'PENGUIN', img: 'images/p1.jpeg', name: 'Penguin'},
+        { species: 'OSTRICH', img: 'images/ostrich1.jpeg', name: 'Ostrich'},
+        { species: 'FLAMINGO', img: 'images/flamingoo_013.jpg', name: 'Flamingo'},
+        { species: 'KINGFISHER', img: 'images/kingfisher_104.jpg', name: 'Kingfisher'},
+        
+    ];
+    
+    function populateGallery(filter = 'all') {
+        galleryGrid.innerHTML = '';
+        galleryItems
+            .filter(item => filter === 'all' || item.species === filter)
+            .forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'gallery-item overflow-hidden rounded-lg shadow-lg group transform hover:-translate-y-2 transition-transform duration-300';
+                div.innerHTML = `
+                    <img src="${item.img}" alt="${item.name}" class="w-full h-48 object-cover">
+                    <div class="p-4 bg-white dark:bg-gray-800">
+                        <h3 class="font-semibold text-gray-800">${item.name}</h3>
+                    </div>
+                `;
+                galleryGrid.appendChild(div);
+            });
+    }
+
+    filterButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            filterButtons.forEach(btn => btn.classList.remove('active'));
+            button.classList.add('active');
+            populateGallery(button.dataset.filter);
+        });
+    });
+    // Initial population of the gallery
+    populateGallery();
+
+
+    // Style for active filter button
+    const style = document.createElement('style');
+    style.innerHTML = `
+    .gallery-filter-btn { padding: 0.5rem 1rem; border-radius: 9999px; font-weight: 500; background-color: rgba(255,255,255,0.1); color: #e2e8f0; transition: all 0.2s; border: 1px solid rgba(255,255,255,0.2)}
+    .gallery-filter-btn:hover { background-color: rgba(255,255,255,0.2); }
+    .gallery-filter-btn.active { background-color: #06b6d4; color: white; border-color: #06b6d4;}
+    html.dark .gallery-filter-btn.active { background-color: #0891b2; border-color: #0891b2;}
+    .bar-chart { background: linear-gradient(90deg, #22d3ee, #06b6d4); padding: 0.75rem; border-radius: 0.375rem; color: white; text-align: left; transition: width 1s ease-out; }
+    .bar-label { padding-left: 0.5rem; font-weight: bold; }
+    `;
+    document.head.appendChild(style);
+    
+    // ==========================================================================
+    // ANIMATIONS ON SCROLL
+    // ==========================================================================
+    const sections = document.querySelectorAll('.fade-in-section');
+    const statCounters = document.querySelectorAll('.stat-counter');
+    const barCharts = document.querySelectorAll('.bar-chart');
+    
+    const observerOptions = { root: null, rootMargin: '0px', threshold: 0.1 };
+
+    const observer = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                
+                // Animate counters
+                if (entry.target.contains(statCounters[0])) {
+                    statCounters.forEach(counter => {
+                        const target = +counter.getAttribute('data-target');
+                        const speed = 200;
+                        
+                        const updateCount = () => {
+                            const count = +counter.innerText;
+                            const inc = target / speed;
+                            
+                            if (count < target) {
+                                counter.innerText = Math.ceil(count + inc);
+                                setTimeout(updateCount, 10);
+                            } else {
+                                counter.innerText = target;
+                            }
+                        };
+                        updateCount();
+                    });
+                }
+
+                // Animate bar charts
+                if(entry.target.contains(barCharts[0])){
+                    barCharts.forEach(bar => {
+                        const originalWidth = bar.style.width;
+                        bar.style.width = '0%';
+                        setTimeout(() => { bar.style.width = originalWidth; }, 100);
+                    });
+                }
+                observer.unobserve(entry.target);
+            }
+        });
+    }, observerOptions);
+
+    sections.forEach(section => observer.observe(section));
+});
+</script>
+
+</body>
+</html>
+
